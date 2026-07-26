@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8" data-aos="fade-right">
+                <h1 class="page-title">Complete <span class="text-gradient">Payment</span></h1>
+                <p class="page-subtitle">Booking #{{ booking.id }} — {{ booking.game.name }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <!-- ── Payment Form ── -->
+            <div class="col-lg-7" data-aos="fade-right">
+                <div class="glass-card p-4">
+                    <h4 class="mb-4"><i class="fas fa-credit-card me-2 text-accent"></i>Payment Method</h4>
+                    <form method="post" id="paymentForm">
+                        {% csrf_token %}
+
+                        <!-- Payment Method Tabs -->
+                        <div class="payment-tabs mb-4">
+                            <button type="button" class="payment-tab active" data-method="card" onclick="switchPayment('card', this)">
+                                <i class="fas fa-credit-card"></i> Card
+                            </button>
+                            <button type="button" class="payment-tab" data-method="upi" onclick="switchPayment('upi', this)">
+                                <i class="fas fa-mobile-alt"></i> UPI
+                            </button>
+                            <button type="button" class="payment-tab" data-method="wallet" onclick="switchPayment('wallet', this)">
+                                <i class="fas fa-wallet"></i> Wallet
+                            </button>
+                        </div>
+                        <input type="hidden" name="payment_method" id="paymentMethod" value="card">
+
+                        <!-- Card Fields -->
+                        <div id="cardFields" class="payment-fields">
+                            <div class="mb-3">
+                                <label class="form-label">Card Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
+                                    <input type="text" name="card_number" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" id="cardNumber">
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label">Expiry</label>
+                                    <input type="text" name="card_expiry" class="form-control" placeholder="MM/YY" maxlength="5" id="cardExpiry">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">CVV</label>
+                                    <input type="password" name="card_cvv" class="form-control" placeholder="•••" maxlength="4">
+                                </div>
+                            </div>
+                            <div class="mb-3 mt-3">
+                                <label class="form-label">Name on Card</label>
+                                <input type="text" name="card_name" class="form-control" placeholder="John Doe">
+                            </div>
+                        </div>
+
+                        <!-- UPI Fields -->
+                        <div id="upiFields" class="payment-fields" style="display:none;">
+                            <div class="mb-3">
+                                <label class="form-label">UPI ID</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-at"></i></span>
+                                    <input type="text" name="upi_id" class="form-control" placeholder="yourname@upi">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Wallet Fields -->
+                        <div id="walletFields" class="payment-fields" style="display:none;">
+                            <div class="text-center py-4">
+                                <i class="fas fa-wallet fa-3x text-accent mb-3"></i>
+                                <p>You'll be redirected to your wallet to complete the payment.</p>
+                            </div>
+                        </div>
+
+                        {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger">{{ error }}</div>
+                        {% endfor %}
+
+                        <div class="d-flex align-items-center mt-4">
+                            <i class="fas fa-lock text-success me-2"></i>
+                            <small class="text-muted">Your payment information is secure and encrypted.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-accent btn-lg w-100 mt-3 btn-ripple" id="payBtn">
+                            <i class="fas fa-lock me-2"></i> Pay ₹{{ booking.total_amount }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ── Order Summary ── -->
+            <div class="col-lg-5" data-aos="fade-left">
+                <div class="glass-card p-4 sticky-top" style="top:100px;">
+                    <h5 class="mb-3"><i class="fas fa-receipt me-2 text-accent"></i>Order Summary</h5>
+                    <div class="summary-row">
+                        <span>Game</span>
+                        <span>{{ booking.game.name }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Date</span>
+                        <span>{{ booking.booking_date|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Time</span>
+                        <span>{{ booking.slot_time|time:"h:i A" }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Seats</span>
+                        <span>{{ booking.seats_count }}</span>
+                    </div>
+                    <hr class="border-secondary">
+                    <div class="summary-row total">
+                        <span>Total</span>
+                        <span>₹{{ booking.total_amount }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+function switchPayment(method, btn) {
+    document.getElementById('paymentMethod').value = method;
+    document.querySelectorAll('.payment-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.payment-fields').forEach(f => f.style.display = 'none');
+    document.getElementById(method + 'Fields').style.display = 'block';
+}
+
+// Card number formatting
+const cardInput = document.getElementById('cardNumber');
+if (cardInput) {
+    cardInput.addEventListener('input', function() {
+        let v = this.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        let formatted = v.match(/.{1,4}/g);
+        this.value = formatted ? formatted.join(' ') : '';
+    });
+}
+
+// Expiry formatting
+const expiryInput = document.getElementById('cardExpiry');
+if (expiryInput) {
+    expiryInput.addEventListener('input', function() {
+        let v = this.value.replace(/\D/g, '');
+        if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2);
+        this.value = v;
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Booking Confirmed{% endblock %}
+
+{% block content %}
+<section class="section-padding confirmation-page">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8" data-aos="zoom-in">
+                <!-- Success Animation -->
+                <div class="text-center mb-4">
+                    <div class="success-checkmark" id="successCheckmark">
+                        <div class="check-icon">
+                            <span class="icon-line line-tip"></span>
+                            <span class="icon-line line-long"></span>
+                            <div class="icon-circle"></div>
+                            <div class="icon-fix"></div>
+                        </div>
+                    </div>
+                    <h2 class="mt-3 text-gradient">Booking Confirmed!</h2>
+                    <p class="text-muted">Your booking has been successfully processed.</p>
+                </div>
+
+                <!-- Ticket Card -->
+                <div class="ticket-card" data-aos="fade-up" data-aos-delay="300">
+                    <div class="ticket-header">
+                        <div class="ticket-brand">
+                            <i class="fas fa-gamepad me-2"></i> GamingZone
+                        </div>
+                        <span class="ticket-status badge-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                    </div>
+                    <div class="ticket-body">
+                        <div class="ticket-row">
+                            <div class="ticket-field">
+                                <small>Booking ID</small>
+                                <strong>#{{ booking.id }}</strong>
+                            </div>
+                            <div class="ticket-field">
+                                <small>Game</small>
+                                <strong>{{ booking.game.name }}</strong>
+                            </div>
+                        </div>
+                        <div class="ticket-row">
+                            <div class="ticket-field">
+                                <small>Date</small>
+                                <strong>{{ booking.booking_date|date:"M d, Y" }}</strong>
+                            </div>
+                            <div class="ticket-field">
+                                <small>Time</small>
+                                <strong>{{ booking.slot_time|time:"h:i A" }}</strong>
+                            </div>
+                        </div>
+                        <div class="ticket-row">
+                            <div class="ticket-field">
+                                <small>Seats</small>
+                                <strong>{{ booking.seats_count }}</strong>
+                            </div>
+                            <div class="ticket-field">
+                                <small>Location</small>
+                                <strong>{{ booking.game.city.name }}</strong>
+                            </div>
+                        </div>
+                        {% if payment %}
+                        <div class="ticket-divider"></div>
+                        <div class="ticket-row">
+                            <div class="ticket-field">
+                                <small>Transaction ID</small>
+                                <strong class="text-accent">{{ payment.transaction_id }}</strong>
+                            </div>
+                            <div class="ticket-field">
+                                <small>Amount Paid</small>
+                                <strong class="text-accent">₹{{ payment.amount }}</strong>
+                            </div>
+                        </div>
+                        <div class="ticket-row">
+                            <div class="ticket-field">
+                                <small>Payment Method</small>
+                                <strong>{{ payment.get_payment_method_display }}</strong>
+                            </div>
+                            <div class="ticket-field">
+                                <small>Payment Status</small>
+                                <strong class="text-success">{{ payment.get_status_display }}</strong>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="ticket-footer">
+                        <div class="ticket-barcode">
+                            <div class="barcode-lines">
+                                {% for i in "123456789012345678901234567890" %}
+                                <div class="barcode-line"></div>
+                                {% endfor %}
+                            </div>
+                            <small>BOOKING-{{ booking.id }}-{{ booking.booking_date|date:"Ymd" }}</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4" data-aos="fade-up" data-aos-delay="500">
+                    <button onclick="window.print()" class="btn btn-outline-accent me-2 btn-ripple">
+                        <i class="fas fa-print me-1"></i> Print Ticket
+                    </button>
+                    <a href="{% url 'user_dashboard' %}" class="btn btn-accent btn-ripple">
+                        <i class="fas fa-tachometer-alt me-1"></i> Go to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+// Trigger confetti on page load
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof confetti === 'function') {
+        setTimeout(() => {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            setTimeout(() => {
+                confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1 } });
+            }, 250);
+        }, 500);
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

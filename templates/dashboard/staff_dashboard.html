@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8" data-aos="fade-right">
+                <h1 class="page-title">Staff <span class="text-gradient">Dashboard</span></h1>
+                <p class="page-subtitle">Overview and management panel</p>
+            </div>
+            <div class="col-lg-4 text-lg-end" data-aos="fade-left">
+                <a href="/admin/" class="btn btn-outline-accent btn-ripple">
+                    <i class="fas fa-cog me-1"></i> Django Admin
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container">
+        <!-- ── Stats Cards ── -->
+        <div class="row g-4 mb-5">
+            <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="100">
+                <div class="glass-card p-4 stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <small class="text-muted">Total Bookings</small>
+                            <h2 class="mt-1 counter" data-target="{{ total_bookings }}">0</h2>
+                        </div>
+                        <div class="stat-icon bg-accent-soft"><i class="fas fa-calendar-check"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="200">
+                <div class="glass-card p-4 stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <small class="text-muted">Revenue</small>
+                            <h2 class="mt-1">₹<span class="counter" data-target="{{ total_revenue }}">0</span></h2>
+                        </div>
+                        <div class="stat-icon bg-success-soft"><i class="fas fa-rupee-sign"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="300">
+                <div class="glass-card p-4 stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <small class="text-muted">Users</small>
+                            <h2 class="mt-1 counter" data-target="{{ total_users }}">0</h2>
+                        </div>
+                        <div class="stat-icon bg-info-soft"><i class="fas fa-users"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="400">
+                <div class="glass-card p-4 stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <small class="text-muted">Games</small>
+                            <h2 class="mt-1 counter" data-target="{{ total_games }}">0</h2>
+                        </div>
+                        <div class="stat-icon bg-warning-soft"><i class="fas fa-gamepad"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <!-- ── Booking Chart ── -->
+            <div class="col-lg-8" data-aos="fade-right">
+                <div class="glass-card p-4">
+                    <h5 class="mb-3"><i class="fas fa-chart-bar me-2 text-accent"></i>Monthly Bookings</h5>
+                    <canvas id="bookingsChart" height="250"></canvas>
+                </div>
+            </div>
+            <!-- ── Quick Stats ── -->
+            <div class="col-lg-4" data-aos="fade-left">
+                <div class="glass-card p-4 mb-4">
+                    <h5 class="mb-3"><i class="fas fa-bell me-2 text-accent"></i>Alerts</h5>
+                    <div class="alert-item d-flex justify-content-between py-2 border-bottom border-secondary">
+                        <span><i class="fas fa-clock text-warning me-2"></i>Pending Reviews</span>
+                        <span class="badge bg-warning text-dark">{{ pending_reviews }}</span>
+                    </div>
+                    <div class="alert-item d-flex justify-content-between py-2">
+                        <span><i class="fas fa-envelope text-info me-2"></i>Unread Messages</span>
+                        <span class="badge bg-info">{{ unread_contacts }}</span>
+                    </div>
+                </div>
+                <div class="glass-card p-4">
+                    <h5 class="mb-3"><i class="fas fa-link me-2 text-accent"></i>Quick Links</h5>
+                    <a href="/admin/myapp/booking/" class="btn btn-outline-secondary w-100 mb-2 text-start">
+                        <i class="fas fa-calendar me-2"></i>Manage Bookings
+                    </a>
+                    <a href="/admin/myapp/review/" class="btn btn-outline-secondary w-100 mb-2 text-start">
+                        <i class="fas fa-star me-2"></i>Moderate Reviews
+                    </a>
+                    <a href="/admin/myapp/contactus/" class="btn btn-outline-secondary w-100 text-start">
+                        <i class="fas fa-envelope me-2"></i>View Messages
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Recent Bookings ── -->
+        <div class="glass-card p-4" data-aos="fade-up">
+            <h5 class="mb-3"><i class="fas fa-history me-2 text-accent"></i>Recent Bookings</h5>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>User</th>
+                            <th>Game</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in recent_bookings %}
+                        <tr>
+                            <td>#{{ b.id }}</td>
+                            <td>{{ b.user.username }}</td>
+                            <td>{{ b.game.name }}</td>
+                            <td>{{ b.booking_date|date:"M d" }}</td>
+                            <td>₹{{ b.total_amount }}</td>
+                            <td><span class="status-badge status-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted">No bookings yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('bookingsChart');
+    if (ctx) {
+        const labels = [{% for s in monthly_stats %}'{{ s.month }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+        const data = [{% for s in monthly_stats %}{{ s.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Bookings',
+                    data: data,
+                    backgroundColor: 'rgba(0, 212, 255, 0.3)',
+                    borderColor: '#00d4ff',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: { duration: 2000, easing: 'easeOutBounce' },
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+                    x: { grid: { display: false }, ticks: { color: '#888' } }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

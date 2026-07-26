@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Book {{ game.name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8" data-aos="fade-right">
+                <h1 class="page-title">Book <span class="text-gradient">{{ game.name }}</span></h1>
+                <p class="page-subtitle">Select your date, time slot, and seats</p>
+            </div>
+            <div class="col-lg-4" data-aos="fade-left">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb justify-content-lg-end">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'game_detail' game.id %}">{{ game.name }}</a></li>
+                        <li class="breadcrumb-item active">Book</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <!-- ── Booking Form ── -->
+            <div class="col-lg-7" data-aos="fade-right">
+                <div class="glass-card p-4">
+                    <h4 class="mb-4"><i class="fas fa-calendar-alt me-2 text-accent"></i>Select Your Slot</h4>
+                    <form method="post" id="bookingForm">
+                        {% csrf_token %}
+
+                        <!-- Date Picker -->
+                        <div class="mb-4">
+                            <label class="form-label">Select Date</label>
+                            <input type="date" name="booking_date" id="bookingDate" class="form-control form-control-lg" min="{{ today }}" required>
+                        </div>
+
+                        <!-- Time Slots (loaded via AJAX) -->
+                        <div class="mb-4">
+                            <label class="form-label">Available Time Slots</label>
+                            <div id="slotsContainer" class="slots-grid">
+                                <div class="text-center text-muted py-4">
+                                    <i class="fas fa-calendar-day fa-2x mb-2"></i>
+                                    <p>Select a date to see available slots</p>
+                                </div>
+                            </div>
+                            <input type="hidden" name="slot_time" id="selectedSlot" required>
+                        </div>
+
+                        <!-- Seats -->
+                        <div class="mb-4">
+                            <label class="form-label">Number of Seats</label>
+                            <div class="seats-selector">
+                                <button type="button" class="btn btn-outline-accent" onclick="changeSeatCount(-1)">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" name="seats_count" id="seatsCount" class="form-control text-center" value="1" min="1" max="{{ max_seats }}" readonly>
+                                <button type="button" class="btn btn-outline-accent" onclick="changeSeatCount(1)">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted">Max {{ max_seats }} seats per slot</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-accent btn-lg w-100 btn-ripple" id="bookBtn" disabled>
+                            <i class="fas fa-arrow-right me-2"></i> Proceed to Payment
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ── Summary Sidebar ── -->
+            <div class="col-lg-5" data-aos="fade-left">
+                <div class="glass-card p-4 booking-summary sticky-top" style="top:100px;">
+                    <h5 class="mb-3"><i class="fas fa-receipt me-2 text-accent"></i>Booking Summary</h5>
+                    <div class="summary-game-info mb-3">
+                        {% if game.primary_image %}
+                            <img src="{{ game.primary_image.image.url }}" alt="{{ game.name }}" class="summary-thumb">
+                        {% endif %}
+                        <div>
+                            <strong>{{ game.name }}</strong>
+                            <small class="d-block text-muted">{{ game.city.name }} · {{ game.duration_minutes }} min</small>
+                        </div>
+                    </div>
+                    <hr class="border-secondary">
+                    <div class="summary-row">
+                        <span>Date</span>
+                        <span id="summaryDate">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Time Slot</span>
+                        <span id="summarySlot">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Seats</span>
+                        <span id="summarySeats">1</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Price per slot</span>
+                        <span>₹{{ game.price_per_slot }}</span>
+                    </div>
+                    <hr class="border-secondary">
+                    <div class="summary-row total">
+                        <span>Total</span>
+                        <span id="summaryTotal">₹{{ game.price_per_slot }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+const pricePerSlot = {{ game.price_per_slot }};
+const maxSeats = {{ max_seats }};
+const gameId = {{ game.id }};
+
+// ── Date change: fetch available slots ──
+document.getElementById('bookingDate').addEventListener('change', function() {
+    const date = this.value;
+    document.getElementById('summaryDate').textContent = date;
+    document.getElementById('selectedSlot').value = '';
+    document.getElementById('bookBtn').disabled = true;
+
+    const container = document.getElementById('slotsContainer');
+    container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-accent" role="status"></div></div>';
+
+    fetch(`/booking/${gameId}/slots/?date=${date}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.slots.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-circle fa-2x mb-2"></i><p>No slots available for this date</p></div>';
+                return;
+            }
+            let html = '';
+            data.slots.forEach(slot => {
+                const hour = parseInt(slot.split(':')[0]);
+                const ampm = hour >= 12 ? 'PM' : 'AM';
+                const h12 = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+                const display = `${h12}:00 ${ampm}`;
+                html += `<button type="button" class="slot-btn" onclick="selectSlot(this, '${slot}')" data-slot="${slot}">${display}</button>`;
+            });
+            container.innerHTML = html;
+        });
+});
+
+// ── Slot selection ──
+function selectSlot(btn, time) {
+    document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('selectedSlot').value = time;
+    document.getElementById('summarySlot').textContent = btn.textContent;
+    document.getElementById('bookBtn').disabled = false;
+}
+
+// ── Seat count ──
+function changeSeatCount(delta) {
+    const input = document.getElementById('seatsCount');
+    let val = parseInt(input.value) + delta;
+    val = Math.max(1, Math.min(maxSeats, val));
+    input.value = val;
+    document.getElementById('summarySeats').textContent = val;
+    document.getElementById('summaryTotal').textContent = '₹' + (pricePerSlot * val).toFixed(2);
+}
+</script>
+{% endblock %}
+{% endblock %}

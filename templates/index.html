@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- ═══════ HERO SECTION ═══════ -->
+<section class="hero-section" id="hero">
+    <div class="hero-particles" id="heroParticles"></div>
+    <div class="hero-gradient"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center min-vh-100">
+            <div class="col-lg-7">
+                <div class="hero-content">
+                    <div class="hero-badge" data-aos="fade-down" data-aos-delay="100">
+                        <i class="fas fa-bolt me-1"></i> #1 Gaming Zone Booking Platform
+                    </div>
+                    <h1 class="hero-title" id="heroTitle">
+                        <span class="line-1">Level Up Your</span>
+                        <span class="line-2 text-gradient">Gaming Experience</span>
+                    </h1>
+                    <p class="hero-subtitle" data-aos="fade-up" data-aos-delay="400">
+                        Discover premium gaming zones across cities. Book your favorite games,
+                        compete with friends, and create unforgettable memories.
+                    </p>
+                    <div class="hero-cta" data-aos="fade-up" data-aos-delay="600">
+                        <a href="{% url 'game_list' %}" class="btn btn-accent btn-lg me-3 btn-ripple">
+                            <i class="fas fa-play me-2"></i> Browse Games
+                        </a>
+                        <a href="{% url 'about' %}" class="btn btn-outline-light btn-lg btn-ripple">
+                            <i class="fas fa-info-circle me-2"></i> Learn More
+                        </a>
+                    </div>
+                    <div class="hero-stats" data-aos="fade-up" data-aos-delay="800">
+                        <div class="stat-item">
+                            <span class="stat-number counter" data-target="{{ total_games }}">0</span>
+                            <span class="stat-label">Games</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number counter" data-target="{{ total_users }}">0</span>
+                            <span class="stat-label">Players</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number counter" data-target="{{ total_bookings }}">0</span>
+                            <span class="stat-label">Bookings</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="hero-visual" data-aos="zoom-in" data-aos-delay="500">
+                    <div class="floating-card card-1">
+                        <i class="fas fa-vr-cardboard"></i>
+                        <span>VR Ready</span>
+                    </div>
+                    <div class="floating-card card-2">
+                        <i class="fas fa-trophy"></i>
+                        <span>Compete</span>
+                    </div>
+                    <div class="floating-card card-3">
+                        <i class="fas fa-users"></i>
+                        <span>Multiplayer</span>
+                    </div>
+                    <div class="hero-glow-orb"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="hero-scroll-indicator">
+        <a href="#categories"><i class="fas fa-chevron-down"></i></a>
+    </div>
+</section>
+
+<!-- ═══════ CATEGORIES SECTION ═══════ -->
+<section class="categories-section section-padding" id="categories">
+    <div class="container">
+        <div class="section-header text-center" data-aos="fade-up">
+            <span class="section-badge"><i class="fas fa-layer-group me-1"></i> Categories</span>
+            <h2 class="section-title">Choose Your <span class="text-gradient">Arena</span></h2>
+            <p class="section-subtitle">Explore our wide range of gaming categories</p>
+        </div>
+        <div class="row g-4 mt-4">
+            {% for category in categories %}
+            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'1' }}00">
+                <a href="{% url 'game_list' %}?category={{ category.id }}" class="category-card">
+                    <div class="category-icon">
+                        <i class="{{ category.icon|default:'fas fa-gamepad' }}"></i>
+                    </div>
+                    <h5 class="category-name">{{ category.name }}</h5>
+                    <p class="category-desc">{{ category.description|truncatewords:12 }}</p>
+                    <span class="category-count">{{ category.games.count }} Games <i class="fas fa-arrow-right ms-1"></i></span>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center">
+                <p class="text-muted">No categories available yet. Check back soon!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ═══════ FEATURED GAMES SECTION ═══════ -->
+<section class="featured-section section-padding">
+    <div class="container">
+        <div class="section-header text-center" data-aos="fade-up">
+            <span class="section-badge"><i class="fas fa-star me-1"></i> Featured</span>
+            <h2 class="section-title">Popular <span class="text-gradient">Games</span></h2>
+            <p class="section-subtitle">Our most booked gaming experiences</p>
+        </div>
+        <div class="row g-4 mt-4">
+            {% for game in featured_games %}
+            <div class="col-xl-3 col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'1' }}00">
+                <div class="game-card">
+                    <div class="game-card-image">
+                        {% if game.primary_image %}
+                            <img src="{{ game.primary_image.image.url }}" alt="{{ game.name }}">
+                        {% else %}
+                            <div class="game-placeholder-img">
+                                <i class="fas fa-gamepad"></i>
+                            </div>
+                        {% endif %}
+                        <div class="game-card-overlay">
+                            <span class="game-category-badge">{{ game.category.name }}</span>
+                        </div>
+                        {% if game.average_rating > 0 %}
+                        <div class="game-rating-badge">
+                            <i class="fas fa-star"></i> {{ game.average_rating }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="game-card-body">
+                        <h5 class="game-card-title">{{ game.name }}</h5>
+                        <p class="game-card-location"><i class="fas fa-map-marker-alt me-1"></i> {{ game.city.name }}</p>
+                        <div class="game-card-footer">
+                            <span class="game-price">₹{{ game.price_per_slot }}<small>/slot</small></span>
+                            <a href="{% url 'game_detail' game.id %}" class="btn btn-sm btn-accent btn-ripple">
+                                View <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center">
+                <p class="text-muted">No games available yet. Stay tuned!</p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-5" data-aos="fade-up">
+            <a href="{% url 'game_list' %}" class="btn btn-outline-accent btn-lg btn-ripple">
+                View All Games <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════ HOW IT WORKS ═══════ -->
+<section class="how-it-works-section section-padding">
+    <div class="container">
+        <div class="section-header text-center" data-aos="fade-up">
+            <span class="section-badge"><i class="fas fa-route me-1"></i> How It Works</span>
+            <h2 class="section-title">Book in <span class="text-gradient">3 Steps</span></h2>
+        </div>
+        <div class="row g-4 mt-4">
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <div class="step-icon"><i class="fas fa-search"></i></div>
+                    <h5>Browse & Select</h5>
+                    <p>Explore games by category, city, or price. Find your perfect match.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="step-card">
+                    <div class="step-number">02</div>
+                    <div class="step-icon"><i class="fas fa-calendar-check"></i></div>
+                    <h5>Pick a Slot</h5>
+                    <p>Choose your date, time slot, and number of seats. Real-time availability.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <div class="step-icon"><i class="fas fa-play-circle"></i></div>
+                    <h5>Pay & Play</h5>
+                    <p>Complete payment securely and get your confirmation. Game on!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════ TESTIMONIALS / REVIEWS ═══════ -->
+{% if reviews %}
+<section class="testimonials-section section-padding">
+    <div class="container">
+        <div class="section-header text-center" data-aos="fade-up">
+            <span class="section-badge"><i class="fas fa-comments me-1"></i> Reviews</span>
+            <h2 class="section-title">What Gamers <span class="text-gradient">Say</span></h2>
+        </div>
+        <div class="row g-4 mt-4">
+            {% for review in reviews %}
+            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'1' }}00">
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= review.rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <p class="testimonial-text">"{{ review.comment|truncatewords:25 }}"</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">
+                            {{ review.user.first_name|first|default:review.user.username|first }}
+                        </div>
+                        <div>
+                            <strong>{{ review.user.first_name|default:review.user.username }}</strong>
+                            <small class="d-block text-muted">on {{ review.game.name }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- ═══════ CTA SECTION ═══════ -->
+<section class="cta-section section-padding">
+    <div class="container">
+        <div class="cta-card" data-aos="zoom-in">
+            <div class="cta-glow"></div>
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h2 class="cta-title">Ready to <span class="text-gradient">Play?</span></h2>
+                    <p class="cta-text">Join thousands of gamers. Book your slot today and experience gaming like never before.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'game_list' %}" class="btn btn-accent btn-lg btn-ripple">
+                            <i class="fas fa-rocket me-2"></i> Browse Games
+                        </a>
+                    {% else %}
+                        <a href="{% url 'register' %}" class="btn btn-accent btn-lg btn-ripple">
+                            <i class="fas fa-user-plus me-2"></i> Sign Up Free
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <div class="container text-center">
+        <div class="error-content" data-aos="zoom-in">
+            <div class="error-code">
+                <span class="digit">4</span>
+                <span class="digit zero"><i class="fas fa-ghost"></i></span>
+                <span class="digit">4</span>
+            </div>
+            <h2 class="mt-4">Page Not Found</h2>
+            <p class="text-muted mb-4">The page you're looking for has vanished into the digital void.</p>
+            <a href="{% url 'home' %}" class="btn btn-accent btn-lg btn-ripple">
+                <i class="fas fa-home me-2"></i> Back to Home
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Browse Games{% endblock %}
+
+{% block content %}
+<!-- ═══════ PAGE HEADER ═══════ -->
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6" data-aos="fade-right">
+                <h1 class="page-title">Browse <span class="text-gradient">Games</span></h1>
+                <p class="page-subtitle">Find your next gaming adventure</p>
+            </div>
+            <div class="col-lg-6" data-aos="fade-left">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb justify-content-lg-end">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                        <li class="breadcrumb-item active">Games</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════ FILTERS + GAME GRID ═══════ -->
+<section class="section-padding">
+    <div class="container">
+        <div class="row g-4">
+            <!-- ── Sidebar Filters ── -->
+            <div class="col-lg-3" data-aos="fade-right">
+                <div class="filter-card glass-card">
+                    <h5 class="filter-title"><i class="fas fa-filter me-2"></i>Filters</h5>
+                    <form method="get" action="{% url 'game_list' %}" id="filterForm">
+                        <!-- Search -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Search</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" name="q" class="form-control" placeholder="Game name..." value="{{ query }}">
+                            </div>
+                        </div>
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Category</label>
+                            <select name="category" class="form-select">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <!-- City -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">City</label>
+                            <select name="city" class="form-select">
+                                <option value="">All Cities</option>
+                                {% for c in cities %}
+                                    <option value="{{ c.id }}" {% if selected_city == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <!-- Price Range -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Price Range (₹)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" name="min_price" class="form-control" placeholder="Min" value="{{ min_price }}">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" name="max_price" class="form-control" placeholder="Max" value="{{ max_price }}">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100 btn-ripple">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'game_list' %}" class="btn btn-outline-secondary w-100 mt-2 btn-sm">
+                            <i class="fas fa-times me-1"></i> Clear
+                        </a>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ── Game Grid ── -->
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-up">
+                    <span class="text-muted">
+                        Showing {{ page_obj.paginator.count }} game{{ page_obj.paginator.count|pluralize }}
+                    </span>
+                </div>
+                <div class="row g-4">
+                    {% for game in page_obj %}
+                    <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'0' }}50">
+                        <div class="game-card">
+                            <div class="game-card-image">
+                                {% if game.primary_image %}
+                                    <img src="{{ game.primary_image.image.url }}" alt="{{ game.name }}">
+                                {% else %}
+                                    <div class="game-placeholder-img">
+                                        <i class="fas fa-gamepad"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="game-card-overlay">
+                                    <span class="game-category-badge">{{ game.category.name }}</span>
+                                </div>
+                                {% if game.average_rating > 0 %}
+                                <div class="game-rating-badge">
+                                    <i class="fas fa-star"></i> {{ game.average_rating }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="game-card-body">
+                                <h5 class="game-card-title">{{ game.name }}</h5>
+                                <p class="game-card-location"><i class="fas fa-map-marker-alt me-1"></i> {{ game.city.name }}</p>
+                                <p class="game-card-desc">{{ game.description|truncatewords:15 }}</p>
+                                <div class="game-card-footer">
+                                    <span class="game-price">₹{{ game.price_per_slot }}<small>/slot</small></span>
+                                    <a href="{% url 'game_detail' game.id %}" class="btn btn-sm btn-accent btn-ripple">
+                                        View <i class="fas fa-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 text-center py-5">
+                        <div class="empty-state">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h5>No Games Found</h5>
+                            <p class="text-muted">Try adjusting your filters or search criteria.</p>
+                            <a href="{% url 'game_list' %}" class="btn btn-outline-accent">Clear Filters</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- ── Pagination ── -->
+                {% if page_obj.has_other_pages %}
+                <nav class="mt-5" data-aos="fade-up">
+                    <ul class="pagination justify-content-center custom-pagination">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&laquo;</a>
+                            </li>
+                        {% endif %}
+                        {% for num in page_obj.paginator.page_range %}
+                            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                                <a class="page-link" href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">{{ num }}</a>
+                            </li>
+                        {% endfor %}
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&raquo;</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
