@@ -26,13 +26,30 @@
     --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ── Bootstrap Dark Theme Variable Overrides ── */
+[data-bs-theme="dark"] {
+    --bs-body-bg: #0a0a14;
+    --bs-body-color: #e8e8f0;
+    --bs-secondary-bg: rgba(255, 255, 255, 0.03);
+    --bs-tertiary-bg: rgba(255, 255, 255, 0.06);
+    --bs-secondary-color: #7a7a8e;
+    --bs-border-color: rgba(255, 255, 255, 0.06);
+    --bs-emphasis-color: #e8e8f0;
+    --bs-heading-color: #e8e8f0;
+    --bs-link-color: #00d4ff;
+    --bs-link-hover-color: #00a8cc;
+    --bs-card-bg: rgba(255, 255, 255, 0.03);
+    --bs-card-border-color: rgba(255, 255, 255, 0.06);
+    color-scheme: dark;
+}
+
 /* ── Global Reset & Base ── */
 * { box-sizing: border-box; }
 
 body {
-    font-family: var(--font-body);
-    background: var(--bg-dark);
-    color: var(--text-primary);
+    font-family: var(--font-body) !important;
+    background: var(--bg-dark) !important;
+    color: var(--text-primary) !important;
     overflow-x: hidden;
     line-height: 1.7;
 }
@@ -131,33 +148,33 @@ a:hover { color: var(--accent-dark); }
 .brand-glow:hover { text-shadow: 0 0 20px rgba(var(--accent-rgb), 0.5); }
 .brand-text { color: var(--text-primary); }
 
-.navbar-nav .nav-link {
+[data-bs-theme="dark"] .navbar-nav .nav-link {
     color: var(--text-muted);
     font-weight: 500;
     padding: 8px 16px !important;
     border-radius: 8px;
     transition: var(--transition);
 }
-.navbar-nav .nav-link:hover,
-.navbar-nav .nav-link.active {
+[data-bs-theme="dark"] .navbar-nav .nav-link:hover,
+[data-bs-theme="dark"] .navbar-nav .nav-link.active {
     color: var(--accent);
     background: rgba(var(--accent-rgb), 0.08);
 }
 
 .glass-dropdown {
-    background: rgba(15, 15, 30, 0.95);
+    background: rgba(15, 15, 30, 0.95) !important;
     backdrop-filter: blur(20px);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     padding: 8px;
 }
-.glass-dropdown .dropdown-item {
+[data-bs-theme="dark"] .glass-dropdown .dropdown-item {
     color: var(--text-muted);
     border-radius: 6px;
     padding: 8px 12px;
     transition: var(--transition);
 }
-.glass-dropdown .dropdown-item:hover {
+[data-bs-theme="dark"] .glass-dropdown .dropdown-item:hover {
     background: rgba(var(--accent-rgb), 0.1);
     color: var(--accent);
 }
@@ -607,18 +624,20 @@ a:hover { color: var(--accent-dark); }
    ═══════════════════════════════════════════════ */
 .filter-card { padding: 24px; position: sticky; top: 100px; }
 .filter-title { font-weight: 700; margin-bottom: 20px; }
-.form-control, .form-select {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
     border-radius: var(--radius-sm);
     transition: var(--transition);
 }
-.form-control:focus, .form-select:focus {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
-    color: var(--text-primary);
+[data-bs-theme="dark"] .form-control:focus,
+[data-bs-theme="dark"] .form-select:focus {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1) !important;
+    color: var(--text-primary) !important;
 }
 .input-group-text {
     background: rgba(var(--accent-rgb), 0.1);
@@ -963,9 +982,14 @@ a:hover { color: var(--accent-dark); }
     font-size: 1.2rem;
 }
 
-.table-dark { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.03); }
-.table-dark th { color: var(--text-muted); font-weight: 600; border-color: var(--border-color); }
-.table-dark td { border-color: var(--border-color); }
+[data-bs-theme="dark"] .table {
+    --bs-table-bg: transparent;
+    --bs-table-hover-bg: rgba(255,255,255,0.03);
+    --bs-table-color: var(--text-primary);
+    --bs-table-border-color: var(--border-color);
+}
+[data-bs-theme="dark"] .table th { color: var(--text-muted); font-weight: 600; border-color: var(--border-color); }
+[data-bs-theme="dark"] .table td { border-color: var(--border-color); color: var(--text-primary); }
 
 /* ═══════════════════════════════════════════════
    REVIEWS

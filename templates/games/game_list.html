@@ -38,7 +38,8 @@
                             <label class="form-label text-muted small">Search</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
-                                <input type="text" name="q" class="form-control" placeholder="Game name..." value="{{ query }}">
+                                <input type="text" name="q" class="form-control" placeholder="Game name..."
+                                    value="{{ query }}">
                             </div>
                         </div>
                         <!-- Category -->
@@ -47,7 +48,7 @@
                             <select name="category" class="form-select">
                                 <option value="">All Categories</option>
                                 {% for cat in categories %}
-                                    <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.name }}</option>
+                                <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -57,7 +58,7 @@
                             <select name="city" class="form-select">
                                 <option value="">All Cities</option>
                                 {% for c in cities %}
-                                    <option value="{{ c.id }}" {% if selected_city == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>
+                                <option value="{{ c.id }}" {% if selected_city == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -66,10 +67,12 @@
                             <label class="form-label text-muted small">Price Range (₹)</label>
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <input type="number" name="min_price" class="form-control" placeholder="Min" value="{{ min_price }}">
+                                    <input type="number" name="min_price" class="form-control" placeholder="Min"
+                                        value="{{ min_price }}">
                                 </div>
                                 <div class="col-6">
-                                    <input type="number" name="max_price" class="form-control" placeholder="Max" value="{{ max_price }}">
+                                    <input type="number" name="max_price" class="form-control" placeholder="Max"
+                                        value="{{ max_price }}">
                                 </div>
                             </div>
                         </div>
@@ -96,11 +99,11 @@
                         <div class="game-card">
                             <div class="game-card-image">
                                 {% if game.primary_image %}
-                                    <img src="{{ game.primary_image.image.url }}" alt="{{ game.name }}">
+                                <img src="{{ game.primary_image.image.url }}" alt="{{ game.name }}">
                                 {% else %}
-                                    <div class="game-placeholder-img">
-                                        <i class="fas fa-gamepad"></i>
-                                    </div>
+                                <div class="game-placeholder-img">
+                                    <i class="fas fa-gamepad"></i>
+                                </div>
                                 {% endif %}
                                 <div class="game-card-overlay">
                                     <span class="game-category-badge">{{ game.category.name }}</span>
@@ -141,19 +144,23 @@
                 <nav class="mt-5" data-aos="fade-up">
                     <ul class="pagination justify-content-center custom-pagination">
                         {% if page_obj.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&laquo;</a>
-                            </li>
+                        <li class="page-item">
+                            <a class="page-link"
+                                href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&laquo;</a>
+                        </li>
                         {% endif %}
                         {% for num in page_obj.paginator.page_range %}
-                            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                                <a class="page-link" href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">{{ num }}</a>
-                            </li>
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link"
+                                href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">{{
+                                num }}</a>
+                        </li>
                         {% endfor %}
                         {% if page_obj.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&raquo;</a>
-                            </li>
+                        <li class="page-item">
+                            <a class="page-link"
+                                href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&raquo;</a>
+                        </li>
                         {% endif %}
                     </ul>
                 </nav>
