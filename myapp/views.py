@@ -34,8 +34,8 @@ from .decorators import admin_required
 
 def home(request):
     """Home page — hero, featured games, categories, testimonials."""
-    categories = Category.objects.all()[:6]
-    featured_games = Game.objects.filter(is_available=True)[:8]
+    categories = Category.objects.annotate(game_count=Count('games'))[:6]
+    featured_games = Game.objects.filter(is_available=True).select_related('category', 'city').prefetch_related('images', 'reviews')[:8]
     reviews = Review.objects.filter(is_approved=True).select_related('user', 'game')[:6]
     context = {
         'categories': categories,
@@ -72,7 +72,7 @@ def contact(request):
 
 def game_list(request):
     """Browse all games with filtering, search, and pagination."""
-    games = Game.objects.filter(is_available=True).select_related('category', 'city')
+    games = Game.objects.filter(is_available=True).select_related('category', 'city').prefetch_related('images', 'reviews')
 
     # Search
     query = request.GET.get('q', '')

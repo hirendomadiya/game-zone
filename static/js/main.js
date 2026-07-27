@@ -9,10 +9,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── AOS (Animate On Scroll) Init ──
     if (typeof AOS !== 'undefined') {
         AOS.init({
-            duration: 800,
-            easing: 'ease-out-cubic',
+            duration: 400,
+            easing: 'ease-out',
             once: true,
-            offset: 80,
+            offset: 30,
             delay: 0,
         });
     }
@@ -94,33 +94,12 @@ document.addEventListener('DOMContentLoaded', function () {
         bsToast.show();
     });
 
-    // ── Page Transition ──
+    // ── Fast Page Transition & Overlay Removal ──
     const overlay = document.getElementById('pageTransition');
-    const internalLinks = document.querySelectorAll('a[href^="/"]');
-    internalLinks.forEach(function (link) {
-        // Skip links that open in new tab, are anchors, or AJAX
-        if (link.target === '_blank' || link.getAttribute('href').startsWith('#')) return;
-        if (link.getAttribute('onclick')) return; // skip links with onclick handlers
-
-        link.addEventListener('click', function (e) {
-            const href = this.getAttribute('href');
-            if (href === window.location.pathname) return;
-
-            e.preventDefault();
-            if (overlay) {
-                overlay.classList.add('active');
-                setTimeout(function () {
-                    window.location.href = href;
-                }, 300);
-            } else {
-                window.location.href = href;
-            }
-        });
-    });
-
-    // Remove transition overlay on load
     if (overlay) {
         overlay.classList.remove('active');
+        overlay.style.display = 'none';
+        overlay.style.pointerEvents = 'none';
     }
 
     // ── Form Validation with Shake Animation ──

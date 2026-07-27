@@ -94,15 +94,22 @@ class Game(models.Model):
 
     @property
     def primary_image(self):
-        """Return the primary image or first available image."""
+        """Return the primary image or first available image (uses prefetched cache if available)."""
+        if hasattr(self, '_prefetched_objects_cache') and 'images' in self._prefetched_objects_cache:
+            imgs = self._prefetched_objects_cache['images']
+            for img in imgs:
+                if img.is_primary:
+                    return img
+            return imgs[0] if imgs else None
         img = self.images.filter(is_primary=True).first()
-        if not img:
-            img = self.images.first()
-        return img
+        return img or self.images.first()
 
     @property
     def average_rating(self):
-        """Return average approved rating."""
+        """Return average approved rating (uses prefetched cache if available)."""
+        if hasattr(self, '_prefetched_objects_cache') and 'reviews' in self._prefetched_objects_cache:
+            approved = [r.rating for r in self._prefetched_objects_cache['reviews'] if r.is_approved]
+            return round(sum(approved) / len(approved), 1) if approved else 0
         reviews = self.reviews.filter(is_approved=True)
         if reviews.exists():
             return round(reviews.aggregate(avg=models.Avg('rating'))['avg'], 1)
@@ -110,6 +117,9 @@ class Game(models.Model):
 
     @property
     def review_count(self):
+        """Return count of approved reviews (uses prefetched cache if available)."""
+        if hasattr(self, '_prefetched_objects_cache') and 'reviews' in self._prefetched_objects_cache:
+            return sum(1 for r in self._prefetched_objects_cache['reviews'] if r.is_approved)
         return self.reviews.filter(is_approved=True).count()
 
 

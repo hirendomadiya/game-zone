@@ -43,6 +43,18 @@
     color-scheme: dark;
 }
 
+/* ── Performance Optimizations ── */
+.game-card, .category-card, .hero-visual, .floating-card {
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+.page-transition-overlay {
+    display: none !important;
+    pointer-events: none !important;
+}
+
 /* ── Global Reset & Base ── */
 * { box-sizing: border-box; }
 

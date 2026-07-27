@@ -88,7 +88,7 @@
                     </div>
                     <h5 class="category-name">{{ category.name }}</h5>
                     <p class="category-desc">{{ category.description|truncatewords:12 }}</p>
-                    <span class="category-count">{{ category.games.count }} Games <i class="fas fa-arrow-right ms-1"></i></span>
+                    <span class="category-count">{{ category.game_count|default:category.games.count }} Games <i class="fas fa-arrow-right ms-1"></i></span>
                 </a>
             </div>
             {% empty %}
