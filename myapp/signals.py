@@ -11,11 +11,16 @@ from .models import UserProfile
 def create_user_profile(sender, instance, created, **kwargs):
     """Automatically create a UserProfile for every new User."""
     if created:
-        UserProfile.objects.create(user=instance)
+        UserProfile.objects.get_or_create(user=instance)
 
 
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
     """Save the profile whenever the user is saved."""
-    if hasattr(instance, 'profile'):
-        instance.profile.save()
+    try:
+        if hasattr(instance, 'profile'):
+            instance.profile.save()
+        else:
+            UserProfile.objects.create(user=instance)
+    except UserProfile.DoesNotExist:
+        UserProfile.objects.create(user=instance)

@@ -3,6 +3,66 @@
 
 {% block title %}Browse Games{% endblock %}
 
+{% block extra_css %}
+<style>
+/* ── Skeleton Loading ── */
+.skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite;
+    border-radius: 8px;
+}
+@keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.skeleton-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    overflow: hidden;
+    height: 340px;
+}
+.skeleton-img  { height: 180px; width: 100%; }
+.skeleton-body { padding: 16px; }
+.skeleton-line { height: 14px; margin-bottom: 10px; }
+.skeleton-line.w-75 { width: 75%; }
+.skeleton-line.w-50 { width: 50%; }
+.skeleton-line.w-90 { width: 90%; }
+.skeleton-btn  { height: 36px; width: 40%; border-radius: 8px; margin-top: 14px; }
+
+/* ── Custom Pagination ── */
+.custom-pagination .page-link {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    border-radius: 10px !important;
+    margin: 0 3px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition: all 0.25s;
+}
+.custom-pagination .page-link:hover {
+    background: var(--accent, #6366f1);
+    border-color: var(--accent, #6366f1);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(99,102,241,0.4);
+}
+.custom-pagination .page-item.active .page-link {
+    background: var(--accent, #6366f1);
+    border-color: var(--accent, #6366f1);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(99,102,241,0.4);
+}
+.custom-pagination .page-item { list-style: none; }
+</style>
+{% endblock %}
+
 {% block content %}
 <!-- ═══════ PAGE HEADER ═══════ -->
 <section class="page-header">
@@ -48,7 +108,7 @@
                             <select name="category" class="form-select">
                                 <option value="">All Categories</option>
                                 {% for cat in categories %}
-                                <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.name }}</option>
+                                <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -58,7 +118,7 @@
                             <select name="city" class="form-select">
                                 <option value="">All Cities</option>
                                 {% for c in cities %}
-                                <option value="{{ c.id }}" {% if selected_city == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>
+                                <option value="{{ c.id }}" {% if selected_city == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -93,9 +153,28 @@
                         Showing {{ page_obj.paginator.count }} game{{ page_obj.paginator.count|pluralize }}
                     </span>
                 </div>
-                <div class="row g-4">
+
+                <!-- Skeleton placeholders (shown while JS hides them on load) -->
+                <div class="row g-4" id="skeletonGrid">
+                    {% for i in "123456789" %}
+                    <div class="col-lg-4 col-md-6 skeleton-col">
+                        <div class="skeleton-card">
+                            <div class="skeleton skeleton-img"></div>
+                            <div class="skeleton-body">
+                                <div class="skeleton skeleton-line w-90"></div>
+                                <div class="skeleton skeleton-line w-75"></div>
+                                <div class="skeleton skeleton-line w-50"></div>
+                                <div class="skeleton skeleton-btn"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Real game cards (hidden until loaded) -->
+                <div class="row g-4" id="gameGrid" style="display:none;">
                     {% for game in page_obj %}
-                    <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:'0' }}50">
+                    <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
                         <div class="game-card">
                             <div class="game-card-image">
                                 {% if game.primary_image %}
@@ -145,21 +224,17 @@
                     <ul class="pagination justify-content-center custom-pagination">
                         {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link"
-                                href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&laquo;</a>
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&laquo;</a>
                         </li>
                         {% endif %}
                         {% for num in page_obj.paginator.page_range %}
                         <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                            <a class="page-link"
-                                href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">{{
-                                num }}</a>
+                            <a class="page-link" href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">{{ num }}</a>
                         </li>
                         {% endfor %}
                         {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link"
-                                href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&raquo;</a>
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&city={{ selected_city }}">&raquo;</a>
                         </li>
                         {% endif %}
                     </ul>
@@ -169,4 +244,27 @@
         </div>
     </div>
 </section>
+
+{% block extra_js %}
+<script>
+// Show skeleton for 800ms then reveal real cards
+window.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+        const skeleton = document.getElementById('skeletonGrid');
+        const grid = document.getElementById('gameGrid');
+        if (skeleton) {
+            skeleton.style.transition = 'opacity 0.4s ease';
+            skeleton.style.opacity = '0';
+            setTimeout(function () {
+                skeleton.style.display = 'none';
+                grid.style.display = 'flex';
+                grid.style.flexWrap = 'wrap';
+                // Trigger AOS refresh
+                if (window.AOS) AOS.refresh();
+            }, 400);
+        }
+    }, 800);
+});
+</script>
+{% endblock %}
 {% endblock %}

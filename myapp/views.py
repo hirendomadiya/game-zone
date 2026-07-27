@@ -2,6 +2,8 @@
 Views — All public-facing and staff views for the Gaming Zone Booking System.
 """
 import datetime
+import stripe
+from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
@@ -9,6 +11,10 @@ from django.contrib import messages
 from django.db.models import Q, Sum, Count
 from django.core.paginator import Paginator
 from django.http import JsonResponse
+
+from django.contrib.auth.models import User
+
+stripe.api_key = settings.STRIPE_SECRET_KEY
 
 from .models import (
     Category, Game, GameImage, Booking, Payment,
@@ -227,37 +233,70 @@ def get_slots_api(request, game_id):
 
 @login_required
 def process_payment(request, booking_id):
-    """Payment page — mock payment processing."""
-    booking = get_object_or_404(Booking, id=booking_id, user=request.user, status='pending')
+    """Payment page — Stripe payment processing."""
+    booking = get_object_or_404(Booking, pk=booking_id)
 
-    # Check if payment already exists
-    if hasattr(booking, 'payment'):
-        messages.info(request, 'Payment already processed for this booking.')
+    # Permission check
+    if booking.user != request.user and not request.user.is_staff:
+        messages.error(request, "You are not authorized to process payment for this booking.")
+        return redirect('home')
+
+    # Check if payment already exists or booking is already confirmed
+    if booking.status == 'confirmed' or hasattr(booking, 'payment'):
+        messages.info(request, 'Payment already completed for this booking.')
         return redirect('booking_confirmation', booking_id=booking.id)
 
     if request.method == 'POST':
-        form = PaymentForm(request.POST)
-        if form.is_valid():
-            # Mock payment — always succeeds
-            txn_id = generate_transaction_id()
-            Payment.objects.create(
-                booking=booking,
-                amount=booking.total_amount,
-                payment_method=form.cleaned_data['payment_method'],
-                transaction_id=txn_id,
-                status='success'
-            )
-            booking.status = 'confirmed'
-            booking.save()
+        payment_method_id = request.POST.get('stripe_payment_method_id')
+        payment_method_type = request.POST.get('payment_method', 'card')
 
-            messages.success(request, f'Payment successful! Transaction ID: {txn_id}')
-            return redirect('booking_confirmation', booking_id=booking.id)
-    else:
-        form = PaymentForm()
+        if payment_method_id:
+            # Real Stripe payment
+            try:
+                intent = stripe.PaymentIntent.create(
+                    amount=int(booking.total_amount * 100),  # paise
+                    currency='inr',
+                    payment_method=payment_method_id,
+                    confirm=True,
+                    automatic_payment_methods={'enabled': True, 'allow_redirects': 'never'},
+                    metadata={'booking_id': str(booking.id)},
+                )
+                txn_id = intent.id
+                Payment.objects.create(
+                    booking=booking,
+                    amount=booking.total_amount,
+                    payment_method='card',
+                    transaction_id=txn_id,
+                    status='success'
+                )
+                booking.status = 'confirmed'
+                booking.save()
+                messages.success(request, f'Payment successful! Transaction ID: {txn_id}')
+                return redirect('booking_confirmation', booking_id=booking.id)
+            except stripe.StripeError as e:
+                messages.error(request, f'Payment failed: {e.user_message}')
+        else:
+            # Non-card methods (UPI / Wallet) — mock success
+            form = PaymentForm(request.POST)
+            if form.is_valid():
+                txn_id = generate_transaction_id()
+                Payment.objects.create(
+                    booking=booking,
+                    amount=booking.total_amount,
+                    payment_method=form.cleaned_data['payment_method'],
+                    transaction_id=txn_id,
+                    status='success'
+                )
+                booking.status = 'confirmed'
+                booking.save()
+                messages.success(request, f'Payment successful! Transaction ID: {txn_id}')
+                return redirect('booking_confirmation', booking_id=booking.id)
 
+    form = PaymentForm()
     context = {
         'booking': booking,
         'form': form,
+        'stripe_public_key': settings.STRIPE_PUBLIC_KEY,
     }
     return render(request, 'booking/payment.html', context)
 
@@ -265,7 +304,7 @@ def process_payment(request, booking_id):
 @login_required
 def booking_confirmation(request, booking_id):
     """Booking confirmation — ticket-style card."""
-    booking = get_object_or_404(Booking, id=booking_id, user=request.user)
+    booking = get_object_or_404(Booking, pk=booking_id, user=request.user)
     payment = getattr(booking, 'payment', None)
     context = {
         'booking': booking,
@@ -277,7 +316,7 @@ def booking_confirmation(request, booking_id):
 @login_required
 def cancel_booking(request, booking_id):
     """Cancel a pending/confirmed booking."""
-    booking = get_object_or_404(Booking, id=booking_id, user=request.user)
+    booking = get_object_or_404(Booking, pk=booking_id, user=request.user)
 
     if booking.status in ['pending', 'confirmed']:
         booking.status = 'cancelled'
@@ -393,6 +432,9 @@ def logout_view(request):
     return redirect('home')
 
 
+
+
+
 # ═══════════════════════════════════════════════
 # USER DASHBOARD
 # ═══════════════════════════════════════════════
@@ -400,7 +442,7 @@ def logout_view(request):
 @login_required
 def user_dashboard(request):
     """User dashboard — profile, booking history, reviews."""
-    profile = request.user.profile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     bookings = Booking.objects.filter(user=request.user).select_related('game', 'payment')
     reviews = Review.objects.filter(user=request.user).select_related('game')
 
@@ -415,7 +457,7 @@ def user_dashboard(request):
 @login_required
 def edit_profile(request):
     """Edit user profile."""
-    profile = request.user.profile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
 
     if request.method == 'POST':
         form = UserProfileForm(request.POST, request.FILES, instance=profile)

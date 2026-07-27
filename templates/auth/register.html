@@ -62,14 +62,26 @@
                                     </div>
                                     <div class="mt-3">
                                         <label class="form-label">Password</label>
-                                        {{ form.password1 }}
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                            <input type="password" name="password1" id="regPassword1" class="form-control" placeholder="Password" required>
+                                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" onclick="togglePasswordVisibility('regPassword1', this)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
                                         {% if form.password1.errors %}
                                             <small class="text-danger">{{ form.password1.errors.0 }}</small>
                                         {% endif %}
                                     </div>
                                     <div class="mt-3">
                                         <label class="form-label">Confirm Password</label>
-                                        {{ form.password2 }}
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                            <input type="password" name="password2" id="regPassword2" class="form-control" placeholder="Confirm password" required>
+                                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" onclick="togglePasswordVisibility('regPassword2', this)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
                                         {% if form.password2.errors %}
                                             <small class="text-danger">{{ form.password2.errors.0 }}</small>
                                         {% endif %}
@@ -101,4 +113,22 @@
         </div>
     </div>
 </section>
+
+{% block extra_js %}
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+</script>
+{% endblock %}
 {% endblock %}

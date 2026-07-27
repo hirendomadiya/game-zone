@@ -33,7 +33,7 @@ class State(models.Model):
 
     class Meta:
         ordering = ['name']
-        unique_together = ('name', 'country')
+        # unique_together enforced at the application level for MongoDB compatibility
 
     def __str__(self):
         return f"{self.name}, {self.country.name}"
@@ -47,7 +47,7 @@ class City(models.Model):
     class Meta:
         verbose_name_plural = "Cities"
         ordering = ['name']
-        unique_together = ('name', 'state')
+        # unique_together enforced at the application level for MongoDB compatibility
 
     def __str__(self):
         return f"{self.name}, {self.state.name}"
@@ -172,13 +172,8 @@ class Booking(models.Model):
 
     class Meta:
         ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['game', 'booking_date', 'slot_time'],
-                name='unique_game_slot',
-                violation_error_message="This slot is already booked."
-            )
-        ]
+        # Note: Slot uniqueness is enforced at the application level in views.py
+        # (MongoDB does not support multi-field DB-level unique constraints the same way as SQL)
 
     def __str__(self):
         return f"Booking #{self.pk} — {self.game.name} on {self.booking_date} at {self.slot_time}"
@@ -229,7 +224,7 @@ class Review(models.Model):
 
     class Meta:
         ordering = ['-created_at']
-        unique_together = ('user', 'game')  # one review per user per game
+        # unique_together enforced at the application level for MongoDB compatibility
 
     def __str__(self):
         return f"{self.user.username} → {self.game.name} ({self.rating}★)"

@@ -1,7 +1,90 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Payment{% endblock %}
+{% block title %}Payment — {{ booking.game.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Stripe Card Element ── */
+#stripe-card-element {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 16px;
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+#stripe-card-element.StripeElement--focus {
+    border-color: var(--accent, #6366f1);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.25);
+}
+#stripe-card-element.StripeElement--invalid {
+    border-color: #ef4444;
+}
+#card-errors {
+    color: #f87171;
+    font-size: 0.875rem;
+    margin-top: 8px;
+    min-height: 20px;
+}
+
+/* ── Payment Tabs ── */
+.payment-tabs { display: flex; gap: 10px; }
+.payment-tab {
+    flex: 1;
+    padding: 10px 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: #94a3b8;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.payment-tab:hover { border-color: var(--accent, #6366f1); color: #e2e8f0; }
+.payment-tab.active {
+    background: var(--accent, #6366f1);
+    border-color: var(--accent, #6366f1);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(99,102,241,0.4);
+}
+
+/* ── Stripe logo badge ── */
+.stripe-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(99,102,241,0.1);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+.stripe-badge img { height: 22px; filter: brightness(0) invert(1); opacity: 0.8; }
+
+/* ── Pay button loader ── */
+.pay-btn-spinner { display: none; }
+.btn-loading .pay-btn-text { display: none; }
+.btn-loading .pay-btn-spinner { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ── Summary card ── */
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.9rem;
+}
+.summary-row:last-child { border-bottom: none; }
+.summary-row.total { font-size: 1.1rem; font-weight: 700; color: var(--accent, #6366f1); }
+</style>
+{% endblock %}
 
 {% block content %}
 <section class="page-header">
@@ -9,7 +92,7 @@
         <div class="row align-items-center">
             <div class="col-lg-8" data-aos="fade-right">
                 <h1 class="page-title">Complete <span class="text-gradient">Payment</span></h1>
-                <p class="page-subtitle">Booking #{{ booking.id }} — {{ booking.game.name }}</p>
+                <p class="page-subtitle">Booking #{{ booking.id|truncatechars:10 }} — {{ booking.game.name }}</p>
             </div>
         </div>
     </div>
@@ -18,84 +101,97 @@
 <section class="section-padding">
     <div class="container">
         <div class="row g-4 justify-content-center">
+
             <!-- ── Payment Form ── -->
             <div class="col-lg-7" data-aos="fade-right">
                 <div class="glass-card p-4">
                     <h4 class="mb-4"><i class="fas fa-credit-card me-2 text-accent"></i>Payment Method</h4>
-                    <form method="post" id="paymentForm">
-                        {% csrf_token %}
 
-                        <!-- Payment Method Tabs -->
-                        <div class="payment-tabs mb-4">
-                            <button type="button" class="payment-tab active" data-method="card" onclick="switchPayment('card', this)">
-                                <i class="fas fa-credit-card"></i> Card
-                            </button>
-                            <button type="button" class="payment-tab" data-method="upi" onclick="switchPayment('upi', this)">
-                                <i class="fas fa-mobile-alt"></i> UPI
-                            </button>
-                            <button type="button" class="payment-tab" data-method="wallet" onclick="switchPayment('wallet', this)">
-                                <i class="fas fa-wallet"></i> Wallet
-                            </button>
-                        </div>
-                        <input type="hidden" name="payment_method" id="paymentMethod" value="card">
+                    {% if messages %}
+                    {% for msg in messages %}
+                    <div class="alert alert-{{ msg.tags }} alert-dismissible fade show mb-3">
+                        {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
 
-                        <!-- Card Fields -->
-                        <div id="cardFields" class="payment-fields">
+                    <!-- Payment Method Tabs -->
+                    <div class="payment-tabs mb-4">
+                        <button type="button" class="payment-tab active" onclick="switchPayment('stripe', this)" id="tab-stripe">
+                            <i class="fab fa-stripe-s"></i> Card (Stripe)
+                        </button>
+                        <button type="button" class="payment-tab" onclick="switchPayment('upi', this)" id="tab-upi">
+                            <i class="fas fa-mobile-alt"></i> UPI
+                        </button>
+                        <button type="button" class="payment-tab" onclick="switchPayment('wallet', this)" id="tab-wallet">
+                            <i class="fas fa-wallet"></i> Wallet
+                        </button>
+                    </div>
+
+                    <!-- ── Stripe Card Payment ── -->
+                    <div id="stripeFields" class="payment-fields">
+                        <form id="stripeForm" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="payment_method" value="card">
+                            <input type="hidden" name="stripe_payment_method_id" id="stripePaymentMethodId">
+
                             <div class="mb-3">
-                                <label class="form-label">Card Number</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
-                                    <input type="text" name="card_number" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" id="cardNumber">
-                                </div>
+                                <label class="form-label">Card Details</label>
+                                <div id="stripe-card-element"></div>
+                                <div id="card-errors" role="alert"></div>
                             </div>
-                            <div class="row g-3">
-                                <div class="col-6">
-                                    <label class="form-label">Expiry</label>
-                                    <input type="text" name="card_expiry" class="form-control" placeholder="MM/YY" maxlength="5" id="cardExpiry">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label">CVV</label>
-                                    <input type="password" name="card_cvv" class="form-control" placeholder="•••" maxlength="4">
-                                </div>
-                            </div>
-                            <div class="mb-3 mt-3">
-                                <label class="form-label">Name on Card</label>
-                                <input type="text" name="card_name" class="form-control" placeholder="John Doe">
-                            </div>
-                        </div>
 
-                        <!-- UPI Fields -->
-                        <div id="upiFields" class="payment-fields" style="display:none;">
+                            <div class="mb-3">
+                                <label class="form-label">Name on Card</label>
+                                <input type="text" id="cardholderName" class="form-control" placeholder="John Doe" required>
+                            </div>
+
+                            <div class="stripe-badge mb-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 25" style="height:22px;fill:#94a3b8;">
+                                    <path d="M59.64 14.28h-8.06v-1.91c0-.86.76-1.07 1.27-1.07h6.55V7.08H52.29c-4.02 0-5.59 2.04-5.59 4.75v2.45h-3.19v4.23h3.19V27h5.67V18.51h5.27zm-20.4-5.5c-2.08 0-3.77.85-4.77 2.3l-.44-2.01h-5.02V27h5.68V15.49c.6-.82 1.59-1.29 2.77-1.29.82 0 1.48.17 2.16.54V8.95c-.62-.14-1.16-.17-1.38-.17zm-14.56 0c-3.16 0-5.64 1.37-6.91 3.54l-.38-3.25H12.2V27h5.67V16.12c.64-1.44 1.84-2.19 3.42-2.19 1.93 0 2.86 1.15 2.86 3.14V27h5.68V16.32c0-4.44-2.58-7.54-7.15-7.54zm-20.38 0c-4.99 0-7.96 3.04-7.96 7.27 0 4.24 2.97 7.27 7.96 7.27 4.98 0 7.95-3.03 7.95-7.27 0-4.23-2.97-7.27-7.95-7.27zm0 4.49c1.54 0 2.32 1.08 2.32 2.78S5.84 18.8 4.3 18.8c-1.55 0-2.33-1.07-2.33-2.77s.78-2.76 2.33-2.76z"/>
+                                </svg>
+                                <span><i class="fas fa-lock me-1"></i> Secured by Stripe — your card details are encrypted</span>
+                            </div>
+
+                            <button type="submit" class="btn btn-accent btn-lg w-100 btn-ripple" id="stripePayBtn">
+                                <span class="pay-btn-text"><i class="fas fa-lock me-2"></i>Pay ₹{{ booking.total_amount }}</span>
+                                <span class="pay-btn-spinner"><span class="spinner-border spinner-border-sm"></span> Processing…</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- ── UPI ── -->
+                    <div id="upiFields" class="payment-fields" style="display:none;">
+                        <form method="post" id="upiForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="payment_method" value="upi">
                             <div class="mb-3">
                                 <label class="form-label">UPI ID</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-at"></i></span>
-                                    <input type="text" name="upi_id" class="form-control" placeholder="yourname@upi">
+                                    <input type="text" name="upi_id" class="form-control" placeholder="yourname@upi" required>
                                 </div>
                             </div>
-                        </div>
+                            <button type="submit" class="btn btn-accent btn-lg w-100 btn-ripple mt-2">
+                                <i class="fas fa-lock me-2"></i>Pay ₹{{ booking.total_amount }} via UPI
+                            </button>
+                        </form>
+                    </div>
 
-                        <!-- Wallet Fields -->
-                        <div id="walletFields" class="payment-fields" style="display:none;">
+                    <!-- ── Wallet ── -->
+                    <div id="walletFields" class="payment-fields" style="display:none;">
+                        <form method="post" id="walletForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="payment_method" value="wallet">
                             <div class="text-center py-4">
                                 <i class="fas fa-wallet fa-3x text-accent mb-3"></i>
-                                <p>You'll be redirected to your wallet to complete the payment.</p>
+                                <p class="text-muted mb-4">Click below to complete payment via your wallet.</p>
                             </div>
-                        </div>
-
-                        {% for error in form.non_field_errors %}
-                        <div class="alert alert-danger">{{ error }}</div>
-                        {% endfor %}
-
-                        <div class="d-flex align-items-center mt-4">
-                            <i class="fas fa-lock text-success me-2"></i>
-                            <small class="text-muted">Your payment information is secure and encrypted.</small>
-                        </div>
-
-                        <button type="submit" class="btn btn-accent btn-lg w-100 mt-3 btn-ripple" id="payBtn">
-                            <i class="fas fa-lock me-2"></i> Pay ₹{{ booking.total_amount }}
-                        </button>
-                    </form>
+                            <button type="submit" class="btn btn-accent btn-lg w-100 btn-ripple">
+                                <i class="fas fa-wallet me-2"></i>Pay ₹{{ booking.total_amount }} via Wallet
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
 
@@ -104,19 +200,23 @@
                 <div class="glass-card p-4 sticky-top" style="top:100px;">
                     <h5 class="mb-3"><i class="fas fa-receipt me-2 text-accent"></i>Order Summary</h5>
                     <div class="summary-row">
-                        <span>Game</span>
+                        <span class="text-muted">Game</span>
                         <span>{{ booking.game.name }}</span>
                     </div>
                     <div class="summary-row">
-                        <span>Date</span>
+                        <span class="text-muted">City</span>
+                        <span>{{ booking.game.city.name }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="text-muted">Date</span>
                         <span>{{ booking.booking_date|date:"M d, Y" }}</span>
                     </div>
                     <div class="summary-row">
-                        <span>Time</span>
+                        <span class="text-muted">Time</span>
                         <span>{{ booking.slot_time|time:"h:i A" }}</span>
                     </div>
                     <div class="summary-row">
-                        <span>Seats</span>
+                        <span class="text-muted">Seats</span>
                         <span>{{ booking.seats_count }}</span>
                     </div>
                     <hr class="border-secondary">
@@ -124,41 +224,88 @@
                         <span>Total</span>
                         <span>₹{{ booking.total_amount }}</span>
                     </div>
+                    <div class="mt-3 text-center">
+                        <small class="text-muted"><i class="fas fa-shield-alt me-1 text-success"></i>100% Secure Payment</small>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
+{% endblock %}
 
 {% block extra_js %}
+<!-- Stripe.js v3 -->
+<script src="https://js.stripe.com/v3/"></script>
 <script>
+const STRIPE_PK = "{{ stripe_public_key }}";
+const stripe = Stripe(STRIPE_PK);
+const elements = stripe.elements({
+    appearance: {
+        theme: 'night',
+        variables: {
+            colorPrimary: '#6366f1',
+            colorBackground: 'rgba(255,255,255,0.06)',
+            colorText: '#e2e8f0',
+            colorDanger: '#f87171',
+            fontFamily: 'Inter, system-ui, sans-serif',
+            borderRadius: '10px',
+        }
+    }
+});
+
+const cardElement = elements.create('card', {
+    style: {
+        base: {
+            color: '#e2e8f0',
+            fontFamily: 'Inter, system-ui, sans-serif',
+            fontSize: '16px',
+            '::placeholder': { color: '#64748b' },
+        },
+        invalid: { color: '#f87171', iconColor: '#f87171' }
+    }
+});
+cardElement.mount('#stripe-card-element');
+
+// Live validation feedback
+cardElement.on('change', function(event) {
+    const errEl = document.getElementById('card-errors');
+    errEl.textContent = event.error ? event.error.message : '';
+});
+
+// Handle Stripe form submit
+document.getElementById('stripeForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('stripePayBtn');
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+
+    const { paymentMethod, error } = await stripe.createPaymentMethod({
+        type: 'card',
+        card: cardElement,
+        billing_details: {
+            name: document.getElementById('cardholderName').value || 'Guest'
+        }
+    });
+
+    if (error) {
+        document.getElementById('card-errors').textContent = error.message;
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+        return;
+    }
+
+    document.getElementById('stripePaymentMethodId').value = paymentMethod.id;
+    this.submit();
+});
+
+// Tab switching
 function switchPayment(method, btn) {
-    document.getElementById('paymentMethod').value = method;
     document.querySelectorAll('.payment-tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     document.querySelectorAll('.payment-fields').forEach(f => f.style.display = 'none');
-    document.getElementById(method + 'Fields').style.display = 'block';
-}
-
-// Card number formatting
-const cardInput = document.getElementById('cardNumber');
-if (cardInput) {
-    cardInput.addEventListener('input', function() {
-        let v = this.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-        let formatted = v.match(/.{1,4}/g);
-        this.value = formatted ? formatted.join(' ') : '';
-    });
-}
-
-// Expiry formatting
-const expiryInput = document.getElementById('cardExpiry');
-if (expiryInput) {
-    expiryInput.addEventListener('input', function() {
-        let v = this.value.replace(/\D/g, '');
-        if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2);
-        this.value = v;
-    });
+    const map = { stripe: 'stripeFields', upi: 'upiFields', wallet: 'walletFields' };
+    document.getElementById(map[method]).style.display = 'block';
 }
 </script>
-{% endblock %}
 {% endblock %}

@@ -31,22 +31,35 @@
             <div class="col-lg-7" data-aos="fade-right">
                 <div class="glass-card p-4">
                     <h4 class="mb-4"><i class="fas fa-calendar-alt me-2 text-accent"></i>Select Your Slot</h4>
+                    
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
                     <form method="post" id="bookingForm">
                         {% csrf_token %}
 
                         <!-- Date Picker -->
                         <div class="mb-4">
                             <label class="form-label">Select Date</label>
-                            <input type="date" name="booking_date" id="bookingDate" class="form-control form-control-lg" min="{{ today }}" required>
+                            <input type="date" name="booking_date" id="bookingDate" class="form-control form-control-lg" min="{{ today }}" value="{{ today }}" required>
                         </div>
 
                         <!-- Time Slots (loaded via AJAX) -->
                         <div class="mb-4">
-                            <label class="form-label">Available Time Slots</label>
+                            <label class="form-label d-flex justify-content-between align-items-center">
+                                <span>Available Time Slots</span>
+                                <small class="text-muted" id="slotCountText"></small>
+                            </label>
                             <div id="slotsContainer" class="slots-grid">
                                 <div class="text-center text-muted py-4">
-                                    <i class="fas fa-calendar-day fa-2x mb-2"></i>
-                                    <p>Select a date to see available slots</p>
+                                    <div class="spinner-border text-accent" role="status"></div>
+                                    <p class="mt-2">Loading available slots...</p>
                                 </div>
                             </div>
                             <input type="hidden" name="slot_time" id="selectedSlot" required>
@@ -90,11 +103,11 @@
                     <hr class="border-secondary">
                     <div class="summary-row">
                         <span>Date</span>
-                        <span id="summaryDate">—</span>
+                        <span id="summaryDate">{{ today }}</span>
                     </div>
                     <div class="summary-row">
                         <span>Time Slot</span>
-                        <span id="summarySlot">—</span>
+                        <span id="summarySlot" class="text-warning">Select a slot</span>
                     </div>
                     <div class="summary-row">
                         <span>Seats</span>
@@ -117,37 +130,52 @@
 
 {% block extra_js %}
 <script>
-const pricePerSlot = {{ game.price_per_slot }};
-const maxSeats = {{ max_seats }};
-const gameId = {{ game.id }};
+const pricePerSlot = parseFloat("{{ game.price_per_slot }}");
+const maxSeats = parseInt("{{ max_seats }}");
+const gameId = "{{ game.id }}";
 
-// ── Date change: fetch available slots ──
-document.getElementById('bookingDate').addEventListener('change', function() {
-    const date = this.value;
+function fetchSlots(date) {
     document.getElementById('summaryDate').textContent = date;
     document.getElementById('selectedSlot').value = '';
+    document.getElementById('summarySlot').textContent = 'Select a slot';
+    document.getElementById('summarySlot').className = 'text-warning';
     document.getElementById('bookBtn').disabled = true;
 
     const container = document.getElementById('slotsContainer');
-    container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-accent" role="status"></div></div>';
+    container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-accent" role="status"></div><p class="mt-2 text-muted">Checking slot availability...</p></div>';
 
     fetch(`/booking/${gameId}/slots/?date=${date}`)
         .then(r => r.json())
         .then(data => {
-            if (data.slots.length === 0) {
-                container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-circle fa-2x mb-2"></i><p>No slots available for this date</p></div>';
+            if (!data.slots || data.slots.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-circle fa-2x mb-2 text-warning"></i><p>No slots available for this date.</p></div>';
+                document.getElementById('slotCountText').textContent = '0 slots available';
                 return;
             }
+            document.getElementById('slotCountText').textContent = `${data.slots.length} available`;
             let html = '';
             data.slots.forEach(slot => {
-                const hour = parseInt(slot.split(':')[0]);
+                const parts = slot.split(':');
+                const hour = parseInt(parts[0]);
+                const minutes = parts[1] || '00';
                 const ampm = hour >= 12 ? 'PM' : 'AM';
                 const h12 = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
-                const display = `${h12}:00 ${ampm}`;
-                html += `<button type="button" class="slot-btn" onclick="selectSlot(this, '${slot}')" data-slot="${slot}">${display}</button>`;
+                const display = `${h12}:${minutes} ${ampm}`;
+                html += `<button type="button" class="slot-btn" onclick="selectSlot(this, '${slot}')" data-slot="${slot}"><i class="far fa-clock me-1"></i>${display}</button>`;
             });
             container.innerHTML = html;
+        })
+        .catch(err => {
+            console.error('Error fetching slots:', err);
+            container.innerHTML = '<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle fa-2x mb-2"></i><p>Failed to load slots. Please try again.</p></div>';
         });
+}
+
+// ── Date change listener ──
+document.getElementById('bookingDate').addEventListener('change', function() {
+    if (this.value) {
+        fetchSlots(this.value);
+    }
 });
 
 // ── Slot selection ──
@@ -155,7 +183,8 @@ function selectSlot(btn, time) {
     document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     document.getElementById('selectedSlot').value = time;
-    document.getElementById('summarySlot').textContent = btn.textContent;
+    document.getElementById('summarySlot').textContent = btn.textContent.trim();
+    document.getElementById('summarySlot').className = 'text-success font-weight-bold';
     document.getElementById('bookBtn').disabled = false;
 }
 
@@ -168,6 +197,14 @@ function changeSeatCount(delta) {
     document.getElementById('summarySeats').textContent = val;
     document.getElementById('summaryTotal').textContent = '₹' + (pricePerSlot * val).toFixed(2);
 }
+
+// Automatically load slots on initial page render
+window.addEventListener('DOMContentLoaded', function() {
+    const initialDate = document.getElementById('bookingDate').value;
+    if (initialDate) {
+        fetchSlots(initialDate);
+    }
+});
 </script>
 {% endblock %}
 {% endblock %}

@@ -22,9 +22,10 @@ ALLOWED_HOSTS = ['*']
 # APPLICATIONS
 # ──────────────────────────────────────────────
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
+    'django_mongodb_backend',
+    'gaming_zone_booking.apps.MongoAdminConfig',
+    'gaming_zone_booking.apps.MongoAuthConfig',
+    'gaming_zone_booking.apps.MongoContentTypesConfig',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
@@ -68,12 +69,15 @@ TEMPLATES = [
 WSGI_APPLICATION = 'gaming_zone_booking.wsgi.application'
 
 # ──────────────────────────────────────────────
-# DATABASE
+# DATABASE — MongoDB Atlas
 # ──────────────────────────────────────────────
+MONGODB_URI = env.str('MONGODB_URI', default='')
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django_mongodb_backend',
+        'NAME': 'gamezone',
+        'HOST': MONGODB_URI,
     }
 }
 
@@ -120,7 +124,19 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # ──────────────────────────────────────────────
 # DEFAULT PK
 # ──────────────────────────────────────────────
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django_mongodb_backend.fields.ObjectIdAutoField'
+
+# ──────────────────────────────────────────────
+# STRIPE
+# ──────────────────────────────────────────────
+STRIPE_PUBLIC_KEY = env.str('STRIPE_PUBLIC_KEY', default='')
+STRIPE_SECRET_KEY = env.str('STRIPE_SECRET_KEY', default='')
+
+# ──────────────────────────────────────────────
+# RESEND EMAIL API
+# ──────────────────────────────────────────────
+RESEND_API_KEY = env.str('RESEND_API_KEY', default='')
+RESEND_FROM_EMAIL = env.str('RESEND_FROM_EMAIL', default='onboarding@resend.dev')
 
 # ──────────────────────────────────────────────
 # MESSAGES FRAMEWORK TAGS

@@ -1,8 +1,27 @@
 """
 URL patterns for myapp.
+Uses 'str' type for MongoDB ObjectId primary keys (24-char hex strings).
 """
-from django.urls import path
-from . import views
+from django.urls import path, register_converter
+
+
+class ObjectIdConverter:
+    """Path converter that matches MongoDB ObjectId strings (24 hex chars)."""
+    regex = '[0-9a-fA-F]{24}'
+
+    def to_python(self, value):
+        return value
+
+    def to_url(self, value):
+        return str(value)
+
+
+try:
+    register_converter(ObjectIdConverter, 'objectid')
+except ValueError:
+    pass
+
+from . import views  # noqa: E402
 
 urlpatterns = [
     # ── Public Pages ──
@@ -12,17 +31,17 @@ urlpatterns = [
 
     # ── Games ──
     path('games/', views.game_list, name='game_list'),
-    path('games/<int:game_id>/', views.game_detail, name='game_detail'),
+    path('games/<objectid:game_id>/', views.game_detail, name='game_detail'),
 
     # ── Booking Flow ──
-    path('booking/<int:game_id>/', views.create_booking, name='create_booking'),
-    path('booking/<int:game_id>/slots/', views.get_slots_api, name='get_slots_api'),
-    path('payment/<int:booking_id>/', views.process_payment, name='process_payment'),
-    path('booking/confirmation/<int:booking_id>/', views.booking_confirmation, name='booking_confirmation'),
-    path('booking/cancel/<int:booking_id>/', views.cancel_booking, name='cancel_booking'),
+    path('booking/<objectid:game_id>/', views.create_booking, name='create_booking'),
+    path('booking/<objectid:game_id>/slots/', views.get_slots_api, name='get_slots_api'),
+    path('payment/<objectid:booking_id>/', views.process_payment, name='process_payment'),
+    path('booking/confirmation/<objectid:booking_id>/', views.booking_confirmation, name='booking_confirmation'),
+    path('booking/cancel/<objectid:booking_id>/', views.cancel_booking, name='cancel_booking'),
 
     # ── Reviews ──
-    path('review/<int:game_id>/', views.add_review, name='add_review'),
+    path('review/<objectid:game_id>/', views.add_review, name='add_review'),
 
     # ── Auth ──
     path('register/', views.register_view, name='register'),
