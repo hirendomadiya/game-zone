@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 56" width="100" height="56">
+  <rect x="2" y="2" width="96" height="52" rx="26" fill="#FFFFFF"/>
+  <!-- D-pad + -->
+  <path d="M 28 17 H 32 V 25 H 40 V 29 H 32 V 37 H 28 V 29 H 20 V 25 H 28 Z" fill="#0A0A14"/>
+  <!-- 3 Action Dots -->
+  <circle cx="68" cy="20" r="4" fill="#0A0A14"/>
+  <circle cx="60" cy="32" r="4" fill="#0A0A14"/>
+  <circle cx="76" cy="32" r="4" fill="#0A0A14"/>
+</svg>
