@@ -54,24 +54,26 @@
             <div class="col-lg-7" data-aos="fade-left">
                 <div class="glass-card p-4">
                     <h4 class="mb-4"><i class="fas fa-paper-plane me-2 text-accent"></i>Send a Message</h4>
-                    <form method="post">
-                        {% csrf_token %}
+                    
+                    <div id="contactFormStatus" style="display: none;"></div>
+
+                    <form id="contactForm" action="https://formspree.io/f/mlgqaole" method="POST">
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Name</label>
-                                {{ form.name }}
+                                <input type="text" name="name" class="form-control" placeholder="Your name" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Email</label>
-                                {{ form.email }}
+                                <input type="email" name="email" class="form-control" placeholder="Email address" required>
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Subject</label>
-                                {{ form.subject }}
+                                <input type="text" name="subject" class="form-control" placeholder="Subject" required>
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Message</label>
-                                {{ form.message }}
+                                <textarea name="message" class="form-control" rows="5" placeholder="Your message..." required></textarea>
                             </div>
                         </div>
                         <button type="submit" class="btn btn-accent btn-lg w-100 mt-4 btn-ripple">
@@ -83,4 +85,54 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('contactForm');
+    if (!form) return;
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        const statusDiv = document.getElementById('contactFormStatus');
+        const originalBtnText = btn.innerHTML;
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Sending...';
+        statusDiv.style.display = 'none';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                statusDiv.className = 'alert alert-success d-flex align-items-center mb-4';
+                statusDiv.innerHTML = '<i class="fas fa-check-circle me-2 fs-5"></i> Thank you! Your message has been sent successfully.';
+                statusDiv.style.display = 'flex';
+                form.reset();
+            } else {
+                const data = await response.json();
+                const errorMsg = (data && data.errors) ? data.errors.map(err => err.message).join(', ') : 'Oops! There was a problem submitting your message.';
+                statusDiv.className = 'alert alert-danger d-flex align-items-center mb-4';
+                statusDiv.innerHTML = '<i class="fas fa-exclamation-circle me-2 fs-5"></i> ' + errorMsg;
+                statusDiv.style.display = 'flex';
+            }
+        } catch (error) {
+            statusDiv.className = 'alert alert-danger d-flex align-items-center mb-4';
+            statusDiv.innerHTML = '<i class="fas fa-exclamation-circle me-2 fs-5"></i> Network error. Please try again.';
+            statusDiv.style.display = 'flex';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalBtnText;
+        }
+    });
+});
+</script>
 {% endblock %}

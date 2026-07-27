@@ -54,16 +54,8 @@ def about(request):
 
 
 def contact(request):
-    """Contact Us page with form submission."""
-    if request.method == 'POST':
-        form = ContactForm(request.POST)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Your message has been sent! We\'ll get back to you soon.')
-            return redirect('contact')
-    else:
-        form = ContactForm()
-    return render(request, 'contact.html', {'form': form})
+    """Contact Us page."""
+    return render(request, 'contact.html')
 
 
 # ═══════════════════════════════════════════════

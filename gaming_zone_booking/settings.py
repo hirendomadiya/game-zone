@@ -132,11 +132,7 @@ DEFAULT_AUTO_FIELD = 'django_mongodb_backend.fields.ObjectIdAutoField'
 STRIPE_PUBLIC_KEY = env.str('STRIPE_PUBLIC_KEY', default='')
 STRIPE_SECRET_KEY = env.str('STRIPE_SECRET_KEY', default='')
 
-# ──────────────────────────────────────────────
-# RESEND EMAIL API
-# ──────────────────────────────────────────────
-RESEND_API_KEY = env.str('RESEND_API_KEY', default='')
-RESEND_FROM_EMAIL = env.str('RESEND_FROM_EMAIL', default='onboarding@resend.dev')
+
 
 # ──────────────────────────────────────────────
 # MESSAGES FRAMEWORK TAGS
